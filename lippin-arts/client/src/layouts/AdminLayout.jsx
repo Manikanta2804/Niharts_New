@@ -27,7 +27,7 @@ function AdminLayout() {
     <div className="min-h-screen bg-[#1f1c1a] text-ivory">
       <div className="flex items-center justify-between border-b border-ivory/10 px-4 py-4 sm:px-8">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-mirror/70">Lippin Arts</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-mirror/70">NiHarts</p>
           <p className="font-display text-lg font-semibold">Seller Dashboard</p>
         </div>
         <button onClick={handleLogout} className="text-sm text-ivory/70 hover:text-rust">

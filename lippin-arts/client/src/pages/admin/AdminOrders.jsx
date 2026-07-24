@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import api from '../../services/api';
 
 const statuses = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
@@ -7,6 +7,13 @@ function AdminOrders() {
   const [orders, setOrders] = useState([]);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [customerInfo, setCustomerInfo] = useState(null);
+
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [minAmount, setMinAmount] = useState('');
+  const [maxAmount, setMaxAmount] = useState('');
 
   const fetchOrders = () => {
     api.get('/orders').then((res) => setOrders(res.data));
@@ -38,9 +45,88 @@ function AdminOrders() {
   const formatDate = (dateStr) =>
     new Date(dateStr).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
+  const filteredOrders = useMemo(() => {
+    return orders.filter((o) => {
+      const searchLower = search.trim().toLowerCase();
+      const matchesSearch =
+        !searchLower ||
+        o._id.toLowerCase().includes(searchLower) ||
+        o.user?.fullName?.toLowerCase().includes(searchLower) ||
+        o.user?.email?.toLowerCase().includes(searchLower);
+
+      const matchesStatus = statusFilter === 'All' || o.status === statusFilter;
+
+      const orderDate = new Date(o.createdAt);
+      const matchesFrom = !dateFrom || orderDate >= new Date(dateFrom);
+      const matchesTo = !dateTo || orderDate <= new Date(dateTo + 'T23:59:59');
+
+      const matchesMin = !minAmount || o.total >= Number(minAmount);
+      const matchesMax = !maxAmount || o.total <= Number(maxAmount);
+
+      return matchesSearch && matchesStatus && matchesFrom && matchesTo && matchesMin && matchesMax;
+    });
+  }, [orders, search, statusFilter, dateFrom, dateTo, minAmount, maxAmount]);
+
+  const clearFilters = () => {
+    setSearch(''); setStatusFilter('All'); setDateFrom(''); setDateTo(''); setMinAmount(''); setMaxAmount('');
+  };
+
   return (
     <div>
       <h1 className="font-display text-2xl font-semibold mb-6">Orders</h1>
+
+      <div className="mb-6 rounded-lg border border-ivory/10 bg-ivory/5 p-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="lg:col-span-3">
+            <label className="mb-1 block text-xs text-ivory/60">Search (Order ID, customer name, or email)</label>
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="e.g. #a1b2c3d4 or Jane Doe"
+              className="w-full rounded border border-ivory/20 bg-transparent px-3 py-2 text-sm placeholder:text-ivory/30"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs text-ivory/60">Status</label>
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full rounded border border-ivory/20 bg-[#1f1c1a] px-3 py-2 text-sm">
+              <option value="All">All statuses</option>
+              {statuses.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs text-ivory/60">Date from</label>
+            <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)}
+              className="w-full rounded border border-ivory/20 bg-[#1f1c1a] px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs text-ivory/60">Date to</label>
+            <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)}
+              className="w-full rounded border border-ivory/20 bg-[#1f1c1a] px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs text-ivory/60">Min amount (₹)</label>
+            <input type="number" value={minAmount} onChange={(e) => setMinAmount(e.target.value)} placeholder="0"
+              className="w-full rounded border border-ivory/20 bg-transparent px-3 py-2 text-sm placeholder:text-ivory/30" />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs text-ivory/60">Max amount (₹)</label>
+            <input type="number" value={maxAmount} onChange={(e) => setMaxAmount(e.target.value)} placeholder="No limit"
+              className="w-full rounded border border-ivory/20 bg-transparent px-3 py-2 text-sm placeholder:text-ivory/30" />
+          </div>
+        </div>
+        <div className="mt-3 flex items-center justify-between">
+          <p className="text-xs text-ivory/50">{filteredOrders.length} of {orders.length} orders</p>
+          <button onClick={clearFilters} className="text-xs text-rust hover:underline">Clear all filters</button>
+        </div>
+      </div>
+
       <div className="overflow-x-auto rounded border border-ivory/10">
         <table className="w-full text-sm">
           <thead className="bg-ivory/5 text-left text-ivory/60">
@@ -54,28 +140,32 @@ function AdminOrders() {
             </tr>
           </thead>
           <tbody>
-            {orders.map((o) => (
-              <tr key={o._id} className="border-t border-ivory/10">
-                <td className="p-3 font-mono text-xs">#{o._id.slice(-8)}</td>
-                <td className="p-3 text-ivory/70 text-xs whitespace-nowrap">{formatDate(o.createdAt)}</td>
-                <td className="p-3">{o.user?.fullName}</td>
-                <td className="p-3">₹{o.total.toFixed(0)}</td>
-                <td className="p-3">
-                  <select
-                    value={o.status}
-                    onChange={(e) => updateStatus(o._id, e.target.value)}
-                    className="rounded border border-ivory/20 bg-[#1f1c1a] px-2 py-1 text-xs"
-                  >
-                    {statuses.map((s) => <option key={s} value={s}>{s}</option>)}
-                  </select>
-                </td>
-                <td className="p-3 space-x-3">
-                  <button onClick={() => viewCustomer(o)} className="text-indigo hover:underline">
-                    View Details
-                  </button>
-                </td>
-              </tr>
-            ))}
+            {filteredOrders.length === 0 ? (
+              <tr><td colSpan={6} className="p-6 text-center text-ivory/40">No orders match your filters</td></tr>
+            ) : (
+              filteredOrders.map((o) => (
+                <tr key={o._id} className="border-t border-ivory/10">
+                  <td className="p-3 font-mono text-xs">#{o._id.slice(-8)}</td>
+                  <td className="p-3 text-ivory/70 text-xs whitespace-nowrap">{formatDate(o.createdAt)}</td>
+                  <td className="p-3">{o.user?.fullName}</td>
+                  <td className="p-3">₹{o.total.toFixed(0)}</td>
+                  <td className="p-3">
+                    <select
+                      value={o.status}
+                      onChange={(e) => updateStatus(o._id, e.target.value)}
+                      className="rounded border border-ivory/20 bg-[#1f1c1a] px-2 py-1 text-xs"
+                    >
+                      {statuses.map((s) => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  </td>
+                  <td className="p-3 space-x-3">
+                    <button onClick={() => viewCustomer(o)} className="text-indigo hover:underline">
+                      View Details
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

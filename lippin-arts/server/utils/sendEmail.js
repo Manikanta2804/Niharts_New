@@ -55,4 +55,41 @@ async function sendOtpEmail(toEmail, otp) {
   });
 }
 
-module.exports = { sendOrderConfirmationEmail, sendOtpEmail };
+async function sendAdminOrderNotification(order, customer) {
+  const itemsHtml = order.items
+    .map((item) => `<tr><td style="padding:6px 0;">${item.name} × ${item.quantity}</td><td style="text-align:right;">₹${(item.price * item.quantity).toFixed(0)}</td></tr>`)
+    .join('');
+
+  const html = `
+    <div style="font-family: sans-serif; max-width: 550px; margin: 0 auto;">
+      <h2 style="color: #6B1E23;">New Order Received — NiHarts</h2>
+      <p style="color: #666; font-size: 14px;">Order #${order._id.toString().slice(-8)} · ${new Date(order.createdAt).toLocaleString('en-IN')}</p>
+
+      <h3 style="margin-bottom: 4px;">Customer Details</h3>
+      <p style="margin: 0; font-size: 14px;">${customer.fullName}<br/>${customer.email}<br/>${customer.phone}</p>
+
+      <h3 style="margin-top: 20px; margin-bottom: 4px;">Items</h3>
+      <table style="width: 100%; border-collapse: collapse;">
+        ${itemsHtml}
+      </table>
+      <p style="font-weight: bold; text-align: right;">Total: ₹${order.total.toFixed(0)}</p>
+
+      <h3 style="margin-top: 20px; margin-bottom: 4px;">Shipping Address</h3>
+      <p style="margin: 0; font-size: 14px;">
+        ${order.shippingAddress.fullName}, ${order.shippingAddress.phone}<br/>
+        ${order.shippingAddress.addressLine}, ${order.shippingAddress.city}, ${order.shippingAddress.state} - ${order.shippingAddress.pincode}
+      </p>
+
+      <p style="margin-top: 20px; font-size: 14px;"><strong>Payment method:</strong> ${order.paymentApp}</p>
+    </div>
+  `;
+
+  await transporter.sendMail({
+    from: `"NiHarts Orders" <${process.env.EMAIL_USER}>`,
+    to: 'varma182869@gmail.com, niharikabonagiri10@gmail.com',
+    subject: `New Order #${order._id.toString().slice(-8)} — ₹${order.total.toFixed(0)}`,
+    html,
+  });
+}
+
+module.exports = { sendOrderConfirmationEmail, sendOtpEmail, sendAdminOrderNotification };

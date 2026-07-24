@@ -31,7 +31,7 @@ function AdminLogin() {
       <div className="w-full max-w-sm rounded border border-charcoal/50 bg-[#1f1c1a] p-8">
         <p className="text-xs uppercase tracking-[0.2em] text-mirror/70 text-center">Seller / Admin</p>
         <h1 className="font-display text-2xl font-semibold text-ivory text-center mt-1 mb-6">
-          Lippin Arts Dashboard
+          NiHarts Dashboard
         </h1>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div>

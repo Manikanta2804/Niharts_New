@@ -4,7 +4,7 @@ const Cart = require('../models/Cart');
 const Product = require('../models/Product');
 const User = require('../models/User');
 const authMiddleware = require('../middleware/auth');
-const { sendOrderConfirmationEmail } = require('../utils/sendEmail');
+const { sendOrderConfirmationEmail, sendAdminOrderNotification } = require('../utils/sendEmail');
 
 const router = express.Router();
 
@@ -50,6 +50,7 @@ router.post('/', authMiddleware, async (req, res) => {
       const user = await User.findById(req.userId);
       if (user?.email) {
         await sendOrderConfirmationEmail(user.email, order);
+        await sendAdminOrderNotification(order, user);
       }
     } catch (emailErr) {
       console.error('Order email failed to send:', emailErr.message);
